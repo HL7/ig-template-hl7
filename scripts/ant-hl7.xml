@@ -4,7 +4,7 @@
   -->
 <project name="ProcessIg-HL7">
   <import file="ant.xml"/>
-  <target name="onGenerate.jira.setup" depends="onGenerate.processIg">
+  <target name="onGenerate.jira.properties" depends="onGenerate.processIg">
     <property name="file.properties" value="${ig.template}/properties.txt"/>
     <property name="file.workgroups" value="${ig.root}/input-cache/workgroups.xml"/>
     <property name="file.packagelist" value="${ig.root}/package-list.json"/>
@@ -18,8 +18,12 @@
     <property name="file.publish" value="${ig.root}/publication-request.json"/>
     <xslt in="${onGenerate.ig.dest}xml" out="${file.properties}" style="${ig.scripts}/onGenerate.genProperties.xslt"/>
     <loadproperties srcfile="${file.properties}"/>
+  </target>
+  <target name="onGenerate.jira.download" depends="onGenerate.jira.properties" unless="${ig.networkprohibited}">
     <get src="https://github.com/HL7/JIRA-Spec-Artifacts/raw/master/xml/_workgroups.xml" dest="${file.workgroups}" usetimestamp="true" ignoreerrors="true"/>
     <get src="https://github.com/HL7/JIRA-Spec-Artifacts/raw/master/xml/${jiraSpecFile}.xml" dest="${file.jiraspec}" usetimestamp="true" ignoreerrors="true"/>
+  </target>
+  <target name="onGenerate.jira.setup" depends="onGenerate.jira.properties,onGenerate.jira.download">
     <condition property="doJira">
       <and>
         <available file="${file.workgroups}"/>
@@ -35,6 +39,15 @@
     <condition property="online" value="yes">
       <available file="${file.workgroups}"/>
     </condition>
+    <condition property="fetchPackagelist">
+      <and>
+        <not>
+          <isset property="packagelistExists"/>
+        </not>
+        <isset property="packagelisturl"/>
+        <isfalse value="${ig.networkprohibited}"/>
+      </and>
+    </condition>
   </target>
   <target name="onGenerate.jira.packagelistcopy" depends="onGenerate.jira.setup" if="packagelistExists">
     <copy file="${file.packagelist}" tofile="${file.workingpackagelist}"/>
@@ -42,7 +55,7 @@
       <available file="${file.workingpackagelist}"/>
     </condition>
   </target>
-  <target name="onGenerate.jira.packagelistget" depends="onGenerate.jira.setup" unless="packagelistExists">
+  <target name="onGenerate.jira.packagelistget" depends="onGenerate.jira.setup" if="fetchPackagelist">
     <get src="${packagelisturl}" dest="${file.workingpackagelist}" ignoreerrors="true"/>
     <condition property="workingpackagelistExists">
       <available file="${file.workingpackagelist}"/>

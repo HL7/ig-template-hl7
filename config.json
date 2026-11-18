@@ -1,5 +1,5 @@
 {
 	"script": "scripts/ant-hl7.xml",
-	"otherScripts" : [],
+	"otherScripts" : ["scripts/ant.xml"],
 	"template-parameters": ["jira-code"]
 }
