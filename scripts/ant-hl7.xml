@@ -21,13 +21,26 @@
   </target>
   <target name="onGenerate.jira.download" depends="onGenerate.jira.properties" unless="${ig.networkprohibited}">
     <get src="https://github.com/HL7/JIRA-Spec-Artifacts/raw/master/xml/_workgroups.xml" dest="${file.workgroups}" usetimestamp="true" ignoreerrors="true"/>
+  </target>
+  <!-- jiraSpecFile is only set when onGenerate.genProperties.xslt found a valid name -->
+  <target name="onGenerate.jira.downloadSpec" depends="onGenerate.jira.properties" if="jiraSpecFile" unless="${ig.networkprohibited}">
     <get src="https://github.com/HL7/JIRA-Spec-Artifacts/raw/master/xml/${jiraSpecFile}.xml" dest="${file.jiraspec}" usetimestamp="true" ignoreerrors="true"/>
   </target>
-  <target name="onGenerate.jira.setup" depends="onGenerate.jira.properties,onGenerate.jira.download">
+  <target name="onGenerate.jira.setup" depends="onGenerate.jira.properties,onGenerate.jira.download,onGenerate.jira.downloadSpec">
     <condition property="doJira">
       <and>
+        <isset property="jiraSpecFile"/>
         <available file="${file.workgroups}"/>
         <available file="${file.jiraspec}"/>
+      </and>
+    </condition>
+    <condition property="jiraMissing">
+      <and>
+        <isset property="jiraSpecFile"/>
+        <available file="${file.workgroups}"/>
+        <not>
+          <available file="${file.jiraspec}"/>
+        </not>
       </and>
     </condition>
     <condition property="packagelistExists">
@@ -131,6 +144,8 @@
     <condition property="jiraMatch">
       <filesmatch file1="${file.jira}" file2="${file.jiraspec.tmp}" textfile="true"/>
     </condition>
+  </target>
+  <target name="onGenerate.jira.propose" depends="onGenerate.jira.generate" if="jiraSpecFile">
     <copy file="${file.jira}" tofile="${ig.root}/${jiraSpecFile}.xml"/>
   </target>
   <target name="onGenerate.jira.check" depends="onGenerate.jira.generate" if="doJira" unless="jiraMatch">
@@ -139,8 +154,11 @@
   <target name="onGenerate.jira.skip-offline" depends="onGenerate.jira.setup" if="doJira" unless="online">
     <echo message="Skipped checking for revised jira spec file because running off-line"/>
   </target>
-  <target name="onGenerate.jira.skip-missing" depends="onGenerate.jira.setup" if="online" unless="doJira">
+  <target name="onGenerate.jira.skip-missing" depends="onGenerate.jira.setup" if="jiraMissing">
     <echo file="${ig.template}/ongenerate-validation-jira.json" message='&#x0a;{"severity":"error","code":"informational","details":{"text":"There is no jira specification file defined with the expected name of ${jiraSpecFile} in the xml folder of the  https://github.com/HL7/Jira-Spec-Artifacts project.  This must exist before ballot or publication."}},'/>
   </target>
-  <target name="onGenerate.jira" depends="onGenerate.jira.check,onGenerate.jira.skip-offline,onGenerate.jira.skip-missing" extensionOf="onGenerate.extend"/>
+  <target name="onGenerate.jira.skip-invalid" depends="onGenerate.jira.properties" unless="jiraSpecFile">
+    <echo file="${ig.template}/ongenerate-validation-jira.json" message='&#x0a;{"severity":"error","code":"informational","details":{"text":"The ImplementationGuide id does not produce a valid Jira specification file name, so the Jira specification file was not checked or proposed.  The name must start with CDA-, FHIR-, OTHER- or V2-, be at most 50 characters and only contain the characters a-z, A-Z, 0-9 and \"-\".  If the code was derived from the ImplementationGuide id, set the jira-code parameter instead."}},'/>
+  </target>
+  <target name="onGenerate.jira" depends="onGenerate.jira.check,onGenerate.jira.propose,onGenerate.jira.skip-offline,onGenerate.jira.skip-missing,onGenerate.jira.skip-invalid" extensionOf="onGenerate.extend"/>
 </project>

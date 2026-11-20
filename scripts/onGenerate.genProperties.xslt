@@ -73,12 +73,18 @@
       </xsl:choose>
       <xsl:value-of select="$code"/>
     </xsl:variable>
-    <xsl:if test="$code='' or string-length($jiraSpecFile)&gt;50 or translate($jiraSpecFile, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', '')!='' or not(starts-with($jiraSpecFile, 'CDA-') or starts-with($jiraSpecFile, 'FHIR-') or starts-with($jiraSpecFile, 'OTHER-') or starts-with($jiraSpecFile, 'V2-'))">
-      <xsl:message terminate="yes">
-        <xsl:value-of select="concat('Invalid Jira specification file name &quot;', $jiraSpecFile, '&quot;.  It must start with CDA-, FHIR-, OTHER- or V2-, be at most 50 characters and only contain the characters a-z, A-Z, 0-9 and &quot;-&quot;.  If the code was derived from the ImplementationGuide id, set the jira-code parameter instead.')"/>
-      </xsl:message>
-    </xsl:if>
-    <xsl:value-of select="concat('jiraSpecFile:', $jiraSpecFile, '&#x0a;')"/>
+    <!-- A name that fails the check leaves the jiraSpecFile property unset, so ant skips the Jira download and
+         the proposed Jira file and reports an error in the QA instead of stopping the build -->
+    <xsl:choose>
+      <xsl:when test="$code='' or string-length($jiraSpecFile)&gt;50 or translate($jiraSpecFile, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', '')!='' or not(starts-with($jiraSpecFile, 'CDA-') or starts-with($jiraSpecFile, 'FHIR-') or starts-with($jiraSpecFile, 'OTHER-') or starts-with($jiraSpecFile, 'V2-'))">
+        <xsl:message>
+          <xsl:value-of select="concat('Invalid Jira specification file name &quot;', $jiraSpecFile, '&quot;.  It must start with CDA-, FHIR-, OTHER- or V2-, be at most 50 characters and only contain the characters a-z, A-Z, 0-9 and &quot;-&quot;.  If the code was derived from the ImplementationGuide id, set the jira-code parameter instead.')"/>
+        </xsl:message>
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:value-of select="concat('jiraSpecFile:', $jiraSpecFile, '&#x0a;')"/>
+      </xsl:otherwise>
+    </xsl:choose>
     <xsl:variable name="packagepath" select="substring-after(substring-before(f:url/@value, 'ImplementationGuide'), 'http://hl7.org/')"/>
     <xsl:if test="starts-with(f:url/@value, 'http://hl7.org/') and $packagepath!='' and translate($packagepath, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./', '')='' and not(contains($packagepath, '..')) and not(contains($packagepath, '//')) and substring($packagepath, string-length($packagepath))='/'">
       <xsl:value-of select="concat('packagelisturl:http://hl7.org/', $packagepath, 'package-list.json&#x0a;')"/>
