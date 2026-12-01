@@ -164,9 +164,7 @@
           </artifact>
         </xsl:for-each>
       </xsl:variable>
-      <a/>
       <xsl:copy-of select="exsl:node-set($artifacts)"/>
-      <b/>
       <xsl:for-each select="/root/specification/artifact">
         <xsl:variable name="key" select="@key"/>
         <xsl:variable name="keyName" select="@name"/>
