@@ -1,0 +1,28 @@
+# Runs the shared trusted template review on every pull request.
+#
+# pull_request_target runs this file as it is on the default branch, so a pull
+# request cannot change its own review. The shared workflow never checks out
+# or runs code from the pull request.
+#
+# The AI part only runs for PRs from branches in this repo, and needs the
+# ANTHROPIC_API_KEY secret in this repo's claude-review environment. That
+# environment must be limited to the default branch.
+
+name: Trusted template review
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: trusted-template-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    uses: HL7/ig-template-base2/.github/workflows/trusted-template-review.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
